@@ -1002,10 +1002,4 @@ Node.js Backend
 Disposition / Payment Action
 ```
 
-The key design principle is:
 
-> Never trust the LLM alone with authorization decisions.
-
-Authentication is enforced both conversationally and at the backend API layer, providing a safer foundation for a production collections voice agent.
-
-````
