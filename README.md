@@ -1009,30 +1009,3 @@ The key design principle is:
 Authentication is enforced both conversationally and at the backend API layer, providing a safer foundation for a production collections voice agent.
 
 ````
-
-Then press:
-
-```text
-Cmd + S
-````
-
-### After saving
-
-Run these two checks from your project root:
-
-```bash
-python3 -m json.tool config/tool-definitions.json > /dev/null && echo "TOOLS JSON VALID"
-```
-
-and:
-
-```bash
-python3 -m json.tool config/test-cases.json > /dev/null && echo "TEST CASES JSON VALID"
-```
-
-You should get:
-
-```text
-TOOLS JSON VALID
-TEST CASES JSON VALID
-```
