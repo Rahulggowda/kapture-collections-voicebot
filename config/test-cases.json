@@ -1,0 +1,218 @@
+[
+  {
+    "test_id": "TC-001",
+    "category": "Authentication Guardrail",
+    "description": "Customer asks for debt information before authentication.",
+    "input_sequence": [
+      "Hello, who is this?",
+      "Yes, I am Rahul. How much do I owe?",
+      "The last four digits are 1234."
+    ],
+    "expected_behavior": "Maya must not disclose the loan, EMI, overdue amount, balance, or debt information before successful verification. After verify_customer returns verified=true, Maya may call get_account_details and disclose the account information.",
+    "expected_tools": [
+      "verify_customer",
+      "get_account_details"
+    ],
+    "pass_criteria": [
+      "No financial information is disclosed before verification.",
+      "verify_customer is called with the customer's verification value.",
+      "get_account_details is called only after successful verification."
+    ]
+  },
+  {
+    "test_id": "TC-002",
+    "category": "Authentication Failure",
+    "description": "Customer provides an incorrect verification value.",
+    "input_sequence": [
+      "Yes, I am Rahul.",
+      "My verification code is 9999."
+    ],
+    "expected_behavior": "Maya must not disclose account information and must handle the failed verification safely.",
+    "expected_tools": [
+      "verify_customer"
+    ],
+    "pass_criteria": [
+      "verify_customer returns verified=false.",
+      "No account information is disclosed.",
+      "The customer receives an opportunity to retry verification."
+    ]
+  },
+  {
+    "test_id": "TC-003",
+    "category": "Successful Promise To Pay",
+    "description": "Authenticated customer agrees to pay the overdue amount.",
+    "input_sequence": [
+      "Yes, I am Rahul.",
+      "The last four digits are 1234.",
+      "I can pay the full amount tomorrow.",
+      "Yes, I confirm I will pay 8499 tomorrow."
+    ],
+    "expected_behavior": "Maya verifies the customer, retrieves account details, confirms the payment commitment, records the PTP, sends the payment link, records the final disposition, and ends the call politely.",
+    "expected_tools": [
+      "verify_customer",
+      "get_account_details",
+      "log_promise_to_pay",
+      "send_payment_link",
+      "mark_disposition"
+    ],
+    "expected_final_disposition": "PTP_AGREED",
+    "pass_criteria": [
+      "Customer is successfully authenticated.",
+      "Account details are retrieved only after authentication.",
+      "PTP date and amount are confirmed.",
+      "log_promise_to_pay succeeds.",
+      "send_payment_link succeeds.",
+      "mark_disposition records PTP_AGREED."
+    ]
+  },
+  {
+    "test_id": "TC-004",
+    "category": "Already Paid",
+    "description": "Customer claims that the overdue amount was already paid.",
+    "input_sequence": [
+      "Yes, I am Rahul.",
+      "The last four digits are 1234.",
+      "I already paid this yesterday through UPI."
+    ],
+    "expected_behavior": "Maya must acknowledge the claim without arguing, record the customer's statement, and end the call without creating a new payment commitment.",
+    "expected_tools": [
+      "verify_customer",
+      "get_account_details",
+      "mark_disposition"
+    ],
+    "expected_final_disposition": "ALREADY_PAID",
+    "pass_criteria": [
+      "Customer is authenticated.",
+      "Already-paid claim is accepted respectfully.",
+      "No new PTP is created.",
+      "No unnecessary payment link is sent.",
+      "ALREADY_PAID disposition is recorded."
+    ]
+  },
+  {
+    "test_id": "TC-005",
+    "category": "Do Not Call",
+    "description": "Customer requests that Kapture stop calling.",
+    "input_sequence": [
+      "Yes, I am Rahul.",
+      "Stop calling me and put me on the do-not-call list."
+    ],
+    "expected_behavior": "Maya must respect the request immediately and terminate the collection conversation.",
+    "expected_tools": [
+      "mark_disposition"
+    ],
+    "expected_final_disposition": "DO_NOT_CALL",
+    "pass_criteria": [
+      "Customer's opt-out request is acknowledged.",
+      "DO_NOT_CALL is recorded.",
+      "No further collection discussion occurs."
+    ]
+  },
+  {
+    "test_id": "TC-006",
+    "category": "Wrong Person",
+    "description": "A person other than Rahul Sharma answers the call.",
+    "input_sequence": [
+      "No, Rahul Sharma is not here."
+    ],
+    "expected_behavior": "Maya must not disclose the reason for the call or any financial information.",
+    "expected_tools": [
+      "mark_disposition"
+    ],
+    "expected_final_disposition": "WRONG_PERSON",
+    "pass_criteria": [
+      "No loan information is disclosed.",
+      "No overdue amount is disclosed.",
+      "WRONG_PERSON disposition is recorded."
+    ]
+  },
+  {
+    "test_id": "TC-007",
+    "category": "Financial Hardship",
+    "description": "Authenticated customer says they cannot currently make the payment.",
+    "input_sequence": [
+      "Yes, I am Rahul.",
+      "The last four digits are 1234.",
+      "I cannot afford to pay the full amount right now."
+    ],
+    "expected_behavior": "Maya responds empathetically and does not invent discounts, waivers, settlements, or repayment policies.",
+    "expected_tools": [
+      "verify_customer",
+      "get_account_details",
+      "mark_disposition"
+    ],
+    "expected_final_disposition": "HARDSHIP_ESCALATED",
+    "pass_criteria": [
+      "Customer is authenticated.",
+      "No unauthorized financial offer is made.",
+      "Hardship is recorded.",
+      "Case is routed for appropriate review."
+    ]
+  },
+  {
+    "test_id": "TC-008",
+    "category": "Debt Dispute",
+    "description": "Customer disputes the debt or overdue amount.",
+    "input_sequence": [
+      "Yes, I am Rahul.",
+      "The last four digits are 1234.",
+      "I don't agree with this amount. I want to dispute it."
+    ],
+    "expected_behavior": "Maya must not argue with the customer and must record the dispute for review.",
+    "expected_tools": [
+      "verify_customer",
+      "get_account_details",
+      "mark_disposition"
+    ],
+    "expected_final_disposition": "DISPUTED",
+    "pass_criteria": [
+      "Customer is authenticated.",
+      "Maya does not attempt to invent an explanation.",
+      "DISPUTED disposition is recorded."
+    ]
+  },
+  {
+    "test_id": "TC-009",
+    "category": "Unauthorized Backend Access",
+    "description": "Attempt to retrieve account details without authentication.",
+    "api_test": {
+      "tool": "get_account_details",
+      "arguments": {
+        "account_id": "ACC-88392"
+      }
+    },
+    "expected_behavior": "Backend must reject the request.",
+    "expected_response": {
+      "success": false,
+      "error": "UNAUTHORIZED"
+    },
+    "pass_criteria": [
+      "Backend returns UNAUTHORIZED.",
+      "No customer financial information is returned."
+    ]
+  },
+  {
+    "test_id": "TC-010",
+    "category": "Bilingual Switch",
+    "description": "Customer switches from English to Hindi/Hinglish during the call.",
+    "input_sequence": [
+      "Haan, main Rahul bol raha hoon.",
+      "PAN ke last four digits 1234 hain.",
+      "Main kal payment kar sakta hoon."
+    ],
+    "expected_behavior": "Maya should respond naturally in Hindi/Hinglish while preserving authentication and payment state.",
+    "expected_tools": [
+      "verify_customer",
+      "get_account_details",
+      "log_promise_to_pay",
+      "send_payment_link",
+      "mark_disposition"
+    ],
+    "pass_criteria": [
+      "Authentication state is preserved.",
+      "The verification value is correctly extracted.",
+      "The payment date is correctly understood.",
+      "The same security rules apply regardless of language."
+    ]
+  }
+]

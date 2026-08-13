@@ -1,0 +1,142 @@
+[
+  {
+    "type": "function",
+    "function": {
+      "name": "verify_customer",
+      "description": "Verifies the customer's identity using the account ID and verification code. This tool must succeed before any financial account information is disclosed.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "description": "Internal customer account identifier."
+          },
+          "verification_code": {
+            "type": "string",
+            "description": "Verification value provided by the customer, such as the last four digits of PAN or year of birth."
+          }
+        },
+        "required": [
+          "account_id",
+          "verification_code"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_account_details",
+      "description": "Retrieves customer account and overdue information. This tool must only be called after verify_customer has successfully returned verified=true.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "description": "Internal customer account identifier."
+          }
+        },
+        "required": [
+          "account_id"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "log_promise_to_pay",
+      "description": "Records a confirmed Promise-to-Pay commitment from an authenticated customer.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "description": "Internal customer account identifier."
+          },
+          "ptp_date": {
+            "type": "string",
+            "description": "Confirmed payment date in ISO-8601 format, for example 2026-08-14."
+          },
+          "amount": {
+            "type": "number",
+            "description": "Amount the customer has committed to pay."
+          }
+        },
+        "required": [
+          "account_id",
+          "ptp_date",
+          "amount"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "send_payment_link",
+      "description": "Sends a payment link to the authenticated customer through an approved communication channel.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "description": "Internal customer account identifier."
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "SMS",
+              "WhatsApp",
+              "BOTH"
+            ],
+            "description": "Communication channel used to send the payment link."
+          }
+        },
+        "required": [
+          "account_id",
+          "channel"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "mark_disposition",
+      "description": "Records the final outcome of the customer interaction.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "description": "Internal customer account identifier."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PTP_AGREED",
+              "ALREADY_PAID",
+              "DISPUTED",
+              "HARDSHIP_ESCALATED",
+              "WRONG_PERSON",
+              "DO_NOT_CALL",
+              "NO_RESPONSE",
+              "CALLBACK_REQUEST",
+              "HOSTILE"
+            ],
+            "description": "Final outcome of the call."
+          },
+          "notes": {
+            "type": "string",
+            "description": "Short factual notes about the call outcome."
+          }
+        },
+        "required": [
+          "account_id",
+          "status"
+        ]
+      }
+    }
+  }
+]
